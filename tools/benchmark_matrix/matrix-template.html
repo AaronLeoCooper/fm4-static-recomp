@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FM4 | Performance scaling matrix</title>
+<style>
+:root{color-scheme:dark;--bg:#101418;--rule:#344048;--txt:#f3f7f9;--mute:#b3c1cb;--hot:#d1fa72;--blue:#7dcff8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.52 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1150px;margin:auto;padding:24px 34px 60px}header,footer,.between,.key{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header,footer,.between{justify-content:space-between}
+header,section{border-bottom:1px solid var(--rule);padding:18px 0 24px}header{padding-top:0}
+header,small,th,.mono,footer{font:600 12px/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.06em}
+em{display:inline-block;transform:skew(-20deg);height:12px;width:8px;background:var(--hot);box-shadow:12px 0 var(--hot),24px 0 var(--hot);margin:0 38px 0 4px}
+h1{font-size:clamp(30px,4.2vw,48px);line-height:1.12;letter-spacing:-.052em;margin:26px 0 9px}
+h2{margin:0;font-size:21px;letter-spacing:-.025em}p{margin:7px 0 12px;color:var(--mute)}.muted,small,th,footer{color:var(--mute)}
+.hero{display:grid;grid-template-columns:repeat(3,1fr);margin-top:20px;border-radius:10px;border:1px solid var(--rule);overflow:hidden;background:var(--rule);gap:1px}
+.hero>div{background:#1a2128;padding:16px 20px}.hero strong{display:block;font-size:clamp(24px,3vw,38px);line-height:1.25;letter-spacing:-.04em}.hero p{font-size:14px;margin:4px 0 0}
+.lime,.hero strong{color:var(--hot)}.blue{color:var(--blue)}.warn{color:#ffc48a}
+.key span{font-size:13px}.key span:before{content:"";display:inline-block;width:14px;height:6px;background:currentColor;margin-right:5px}
+.barbox{position:relative;height:51px;background-image:repeating-linear-gradient(to right,var(--rule) 0 1px,transparent 1px 25%)}
+.barbox:after{content:"";position:absolute;top:0;bottom:0;left:41.66667%;border-left:1px dashed #f2f6fb88}
+.bar{height:10px;background:var(--hot);border-radius:0 2px 2px 0;position:absolute;top:13px}
+.low{height:7px;background:var(--blue);top:29px}.axis{position:relative;height:22px}.axis span{position:absolute;transform:translateX(-50%);font:11px Consolas,monospace;color:var(--mute)}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}td,th{padding:11px 9px;border-bottom:1px solid #2b343c}td:first-child,th:first-child{text-align:left;padding-left:0}tr:last-child td{border-bottom:0}td:last-child,th:last-child{padding-right:0}
+.scroll{overflow:auto}th{font-size:11px}td small{display:block;font-size:11px}.chart{min-width:780px}.chart td{padding-top:5px;padding-bottom:5px}.chart .plot{width:39%;padding-left:24px;padding-right:24px}
+.note{font-size:13px}.label{display:inline-block;width:34px;color:var(--mute);font:13px Consolas,monospace}
+select,button{border-radius:6px;padding:7px 10px;border:1px solid #41525e;color:var(--txt);background:#1a242d;font:14px system-ui;cursor:pointer}
+button[aria-pressed=true]{color:#111;background:var(--hot);border-color:var(--hot)}#runs{display:flex;gap:6px;flex-wrap:wrap}
+canvas{width:100%;height:244px;cursor:crosshair;touch-action:pan-y}#tip{font:14px/1.6 Consolas,monospace;color:var(--hot);min-height:24px}summary{cursor:pointer;font-size:17px;font-weight:600}
+footer{padding-top:16px}ul{padding-left:20px}li{margin:.6em 0;color:var(--mute)}li b{color:var(--txt)}.summary{margin-top:16px;color:var(--txt)}
+@media(max-width:740px){main{padding:16px}.hero{grid-template-columns:1fr}.hero>div{padding:10px 15px}.hero strong{display:inline-block;margin-left:10px}.hero p{margin:2px 0}.chart .plot{width:28%}header{gap:4px}}
+@media print{*{print-color-adjust:exact}main{padding:10px;max-width:100%}section,table,.hero{break-inside:avoid}table{font-size:12px}.chart{min-width:0}.chart .plot{width:26%}details{break-before:page}}
+</style></head><body><main>
+<header><span><em></em> FM4 &nbsp; / &nbsp; Benchmark Suite 0.2</span><span class="muted">30 Dec 2026 &nbsp; · &nbsp; 15 races &nbsp; / &nbsp; 5 configurations</span></header>
+<h1>Performance scaling</h1>
+<p>FM4 0.4.0 &nbsp; · &nbsp; Project Forza Plus 4 &nbsp; · &nbsp; RTX 4060 Laptop GPU &nbsp; · &nbsp; 1280 × 720 window &nbsp; · &nbsp; VSync off</p>
+<div class="hero" id="cards"></div>
+<section><div class="between"><h2>Throughput and slow frames</h2><div class="key"><span class="lime">Average FPS</span><span class="blue">1% low FPS</span></div></div>
+<p class="note">Each metric is the median of three runs. The dashed line marks 100 FPS. B01 has a deliberate 60 FPS limit.</p>
+<div class="scroll"><table class="chart"><thead><tr><th>Internal setting</th><th class="plot"><div class="axis" id="axis"></div></th><th>Avg FPS</th><th>1% low</th><th>P99 ms</th><th>Avg FPS range</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="read" class="summary"></p><p class="note" id="spread"></p>
+</section>
+<section><div class="between"><h2>Frame-time explorer</h2><div id="runs"><select id="choice" aria-label="Configuration"></select></div></div>
+<p class="note" id="legend"></p>
+<canvas id="plot" tabindex="0" aria-label="Frame intervals in milliseconds. Inspect with the pointer or arrow keys."></canvas><div id="tip" aria-live="polite"></div>
+</section>
+<section><details open><summary>All 15 measured runs</summary><div class="scroll"><table><thead><tr><th>Test</th><th>Run</th><th>Local time</th><th>Intervals</th><th>Avg FPS</th><th>1% low</th><th>P99 ms</th><th>Worst ms</th><th>GPU ms</th><th>&gt; 10 ms</th></tr></thead><tbody id="detail"></tbody></table></div>
+<p class="note">GPU ms is the median PresentMon GPU-active duration per interval. The last column shows the proportion of intervals longer than the 10 ms budget for 100 FPS. It is not a dropped-frame count.</p></details></section>
+<section><h2>How to read this test</h2>
+<ul>
+<li id="sync"></li>
+<li><b>Rendering scale.</b> B02–B04 set 1×, 2× and 3× internal drawing with bilinear presentation. All use a 720p window. The higher settings test supersampling work. Startup logs reported an unscaled swap source followed by scaled resolve activity. These are requested internal settings, not verified native 1440p or 4K display output.</li>
+<li><b>DLSS.</b> B01 and B05 use DLSS at 1280 × 720 in and out. B02 versus B05 isolates the DLSS setting at the same target. This does not measure DLSS upscaling from a smaller frame.</li>
+<li><b>Race protocol.</b> Three rounds of five independent launches with rotating order, followed by replacement runs for inconsistent presentation modes. The default scripted Quick Race uses the same starting save, settings and copied shader cache. Each capture starts after five seconds of confirmed full throttle. Traffic, grid position, driver caches and laptop power or thermal conditions may vary.</li>
+<li id="quality"></li>
+<li id="counts"></li>
+<li><b>Timing.</b> PresentMon 2.6.1, time between application presents. FPS equals 1,000 divided by mean milliseconds. The 1% low uses the slowest 1% of intervals, rounded down in count. P99 uses nearest rank. Under the game's timing model, a high target that cannot be sustained can feel uneven.</li></ul>
+<p id="hardware"></p></section>
+<footer><span>Local performance test &nbsp; / &nbsp; Windows</span><span>FM4 · 0.4.0</span></footer>
+</main><script>
+const {configs:C,hw,excluded}=__DATA__;
+const excludedNames=excluded.map(r=>r.code+" attempt "+r.run).join(", ");
+const $=id=>document.getElementById(id),txt=(id,v)=>$(id).textContent=v,fmt=n=>n.toFixed(2),pct=n=>n.toFixed(1)+"%";
+function add(p,t,v="",cls=""){let e=document.createElement(t);e.textContent=v;e.className=cls;p.appendChild(e);return e}
+const all=C.flatMap(c=>c.samples.map(s=>s.stats)),[control,native,mid,high,dlss]=C.map(c=>c.median);
+txt("quality","Quality checks. Accepted runs remained in independent flip with tearing allowed for the entire sample. Excluded because Windows used desktop composition: "+excludedNames+". The data archive preserves the extra attempts. Only identified DXGI presentation intervals count. Startup events omitted across accepted samples: "+all.reduce((sum,r)=>sum+r.excluded,0)+".");
+const delta=(v,ref)=>100*(v/ref-1);
+function card(l,v,n){let box=add($("cards"),"div");add(box,"small",l);add(box,"strong",v);add(box,"p",n)}
+card("720p native",fmt(native.avg_fps)+" FPS","Unrestricted by the 100 Hz display");
+card("1440p setting",fmt(mid.avg_fps)+" FPS",pct(-delta(mid.avg_fps,native.avg_fps))+" below 720p native");
+card("2160p setting",fmt(high.avg_fps)+" FPS",pct(-delta(high.avg_fps,native.avg_fps))+" below 720p native");
+for(let n of [0,60,100,120,180,240])add($("axis"),"span",n).style.left=n/2.4+"%";
+for(const c of C){
+ const m=c.median,tr=add($("rows"),"tr"),cell=add(tr,"td");add(cell,"span",c.code,"label");add(cell,"b",c.label);add(cell,"small",c.target+" FPS target");
+ let box=add(add(tr,"td","","plot"),"div","","barbox");
+ add(box,"div","","bar").style.width=Math.min(100,m.avg_fps/2.4)+"%";add(box,"div","","bar low").style.width=m.low_1_fps/2.4+"%";
+ add(tr,"td",fmt(m.avg_fps),"lime");add(tr,"td",fmt(m.low_1_fps),"blue");add(tr,"td",fmt(m.p99_ms));add(tr,"td",m.avg_fps_range.map(fmt).join(" – "));
+ add($("choice"),"option",c.code+"  ·  "+c.label+"  /  "+c.target+" FPS").value=c.code;
+ for(const {stats:r} of c.samples){let t=add($("detail"),"tr");for(const v of [c.code,r.run,r.start.slice(11,19),r.frames,fmt(r.avg_fps),fmt(r.low_1_fps),fmt(r.p99_ms),fmt(r.max_ms),fmt(r.median_gpu_active_ms),pct(r.fps_below_100_pct)])add(t,"td",v)}
+}
+const change=delta(dlss.avg_fps,native.avg_fps);
+txt("read","At the same 240 FPS target, 720p DLSS averaged "+fmt(dlss.avg_fps)+" FPS, "+pct(Math.abs(change))+(change>0?" above":" below")+" native. The 60 FPS control had a "+fmt(control.low_1_fps)+" FPS 1% low.");
+const uneven=C.filter(c=>c.median.low_1_fps_spread>=5).map(c=>c.code);
+txt("spread","The 1% low varied by at least 5% of the median in "+(uneven.join(", ")||"no configuration")+". Treat small differences in those lows cautiously. High targets test throughput rather than guaranteed smooth play.");
+txt("sync","Windows reported a 3440 × 1440 desktop at "+[...new Set(all.map(r=>r.display_hz))].join("/")+" Hz (nominally 100 Hz). Every capture used Vulkan immediate mode, sync interval 0 and allowed tearing. Rates above 100 FPS describe game submissions, not complete refreshes on the monitor.");
+txt("counts",all.reduce((n,r)=>n+r.frames,0).toLocaleString("en-US")+" intervals across "+fmt(all.reduce((n,r)=>n+r.seconds,0))+" s. PresentMon marked "+all.reduce((n,r)=>n+r.dropped,0)+" dropped presents. Measurement windows target 12 seconds each. No part of the previous 60 Hz session is included.");
+txt("hardware",[hw.cpu,hw.ram_gib+" GiB RAM",hw.adapters[0].Name,"Driver "+hw.adapters[0].DriverVersion,hw.os].join("  ·  "));
+const canvas=$("plot"),ctx=canvas.getContext("2d");
+let index=1,run=0,hover=-1,xs=[];
+function paint(){
+ let {ms:a,stats:r}=C[index].samples[run];
+ const W=canvas.clientWidth,H=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+ canvas.width=W*dpr;canvas.height=H*dpr;ctx.scale(dpr,dpr);
+ const L=36,R=W-19,B=H-30,T=12,step=Math.max(4,Math.ceil(Math.max(...a)/5)),x=t=>L+t/12.1*(R-L),y=v=>B-v/(5*step)*(B-T);
+ ctx.font="12px Consolas,monospace";ctx.textAlign="right";ctx.fillStyle="#b3c1cb";
+ function line(x,y,x2,y2,c){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=c;ctx.stroke()}
+ for(let i=0;i<=5;i++){let v=step*i;line(L,y(v),R,y(v),"#303a43");ctx.fillText(v,L-9,y(v)+4)}
+ ctx.textAlign="center";for(let i=0;i<=12;i+=W>500?2:3)ctx.fillText(i+"s",x(i),B+20);
+ ctx.setLineDash([5,5]);line(L,y(10),R,y(10),"#d1fa72");line(L,y(1000/60),R,y(1000/60),"#ffb273");ctx.setLineDash([]);
+ let t=0;xs=a.map(v=>x((t+=v)/1000));ctx.beginPath();ctx.strokeStyle="#7dcff8";ctx.lineWidth=1.15;
+ a.forEach((v,i)=>ctx.lineTo(xs[i],y(v)));ctx.stroke();
+ if(hover>=0){
+ line(xs[hover],T,xs[hover],B,"#e5efff");ctx.fillStyle="#d1fa72";ctx.beginPath();ctx.arc(xs[hover],y(a[hover]),4,0,Math.PI*2);ctx.fill();
+ txt("tip",r.code+" / Run "+r.run+"  ·  "+fmt(a.slice(0,hover+1).reduce((u,v)=>u+v,0)/1000)+" s  ·  Interval "+(hover+1)+"  ·  "+fmt(a[hover])+" ms");
+ }else txt("tip",r.code+" / Run "+r.run+"  ·  "+fmt(r.avg_fps)+" FPS  ·  1% low "+fmt(r.low_1_fps)+" FPS  ·  P99 "+fmt(r.p99_ms)+" ms");
+}
+function choose(i){
+ run=i;hover=-1;document.querySelectorAll("#runs button").forEach((b,n)=>b.setAttribute("aria-pressed",String(i===n)));
+ txt("legend","Frame time in milliseconds. Green marks 100 FPS (10 ms), orange marks 60 FPS (16.67 ms). Vertical scale adjusts to each run. Hover or use arrow keys.");paint()
+}
+for(let j=0;j<3;j++)add($("runs"),"button","Run "+(j+1)).onclick=()=>choose(j);
+$("choice").selectedIndex=index;$("choice").onchange=()=>{index=$("choice").selectedIndex;choose(0)};
+canvas.onpointermove=e=>{let pos=e.clientX-canvas.getBoundingClientRect().left;hover=xs.reduce((j,x,i)=>Math.abs(x-pos)<Math.abs(xs[j]-pos)?i:j,0);paint()};
+canvas.onpointerleave=()=>{hover=-1;paint()};
+canvas.onkeydown=e=>{if(e.key=="ArrowLeft"||e.key=="ArrowRight"){e.preventDefault();hover=Math.min(xs.length-1,Math.max(0,hover+(e.key=="ArrowLeft"?-1:1)));paint()}};
+window.addEventListener("resize",paint);choose(0)
+</script></body></html>

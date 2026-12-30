@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FM4 • Race telemetry</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101317;color:#f1f4f8;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;padding:26px 32px 50px;margin:auto}header,.row,.switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}
+header{border-bottom:1px solid #373e46;padding:0 0 18px}header b,.label,th,small{font:600 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.09em;text-transform:uppercase}
+header b{letter-spacing:.14em}i{display:inline-block;background:#d5fb64;width:9px;height:13px;transform:skew(-20deg);box-shadow:13px 0 #d5fb64,26px 0 #d5fb64;margin:0 36px 0 3px}
+h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.05em;margin:20px 0 0;line-height:1.2}h2{font-size:20px;letter-spacing:-.025em;margin:0}
+p,small,.label,th,#stamp{color:#aebac8}p{margin:.45em 0 .8em}#stamp{font-size:13px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#353d45;margin:22px 0;border:1px solid #353d45;border-radius:10px;overflow:hidden}
+.stats div{background:#1b2027;padding:16px 20px}.stats strong{font-size:clamp(26px,3vw,40px);letter-spacing:-.055em;display:block;line-height:1.3}.stats div:first-child strong,.lime{color:#d5fb64}
+section{padding:21px 0;border-bottom:1px solid #353d45}button{font:inherit;font-size:13px;background:#20262e;border:1px solid #45505b;color:#e4ebf3;border-radius:6px;padding:6px 13px;cursor:pointer}button[aria-pressed=true]{color:#101317;border-color:#d5fb64;background:#d5fb64;font-weight:650}
+.switch{gap:6px}canvas{width:100%;height:260px;display:block;cursor:crosshair;touch-action:pan-y}#tip{font:14px/1.6 ui-monospace,Consolas,monospace;min-height:23px;color:#d5fb64}
+.scroll{overflow-x:auto}table{border-collapse:collapse;min-width:100%;white-space:nowrap}td,th{text-align:right;padding:11px 12px;border-bottom:1px solid #2d343d}td:first-child,th:first-child{text-align:left;padding-left:0}tr:last-child td{border:none}td{font-size:15px}th{font-size:11px}.warn{color:#ffb477}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;color:#bdc9d5;font:14px/1.7 ui-monospace,Consolas,monospace}
+@media(max-width:690px){main{padding:18px}.stats{grid-template-columns:1fr 1fr}.stats div{padding:12px}canvas{height:225px}.switch{margin-top:6px}}
+</style></head><body><main>
+<header><b><i></i>FM4 &nbsp; / &nbsp; Benchmark Suite 0.2</b><span id="stamp"></span></header>
+<h1>Quick Race <span style="font-weight:350;color:#aebac8">/ Frame pacing</span></h1>
+<p id="spec"></p>
+<div id="stats" class="stats"></div>
+<section style="padding-top:0"><div class="row"><h2>Frame time</h2><div class="switch" id="runs" aria-label="Select run"></div></div>
+<p id="legend"></p>
+<canvas id="plot" tabindex="0" aria-label="Frame times by elapsed second. Use left and right arrows to inspect individual intervals."></canvas><div id="tip" aria-live="polite"></div>
+</section>
+<section><h2>Measured runs</h2><div class="scroll"><table><thead><tr><th>Run</th><th>Seconds</th><th>Intervals</th><th>Avg FPS</th><th>1% low</th><th>P99 ms</th><th>Worst ms</th><th>&gt;33.33 ms</th><th>Dropped</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="spread"></p></section>
+<section id="comparison" hidden><h2 id="verdict"></h2><div class="scroll"><table><thead><tr><th>Metric</th><th>Reference</th><th>Current</th><th>Change</th><th>Verdict</th></tr></thead><tbody id="changes"></tbody></table></div></section>
+<section><h2>Test conditions</h2><p id="machine"></p><p id="method"></p>
+<details><summary>Graphics settings and capture details</summary><pre id="config"></pre></details></section>
+<p>Intervals measure time between application presents, including dropped presents. They do not measure display scanout. The 1% low is 1,000 divided by the mean of the slowest 1% of intervals in milliseconds, rounded down to a whole interval count. Grid position and AI traffic can vary.</p>
+</main><script>
+"use strict";
+const {data:d,series,diff}=__PAYLOAD__;
+const el=id=>document.getElementById(id), text=(id,value)=>el(id).textContent=value;
+const m=d.median,s=d.settings,h=d.hardware,fmt=n=>n.toFixed(2);
+const names={avg_fps:"Average FPS",low_1_fps:"1% low FPS",p99_ms:"P99 frame time"};
+const add=(parent,tag,value)=>{let item=document.createElement(tag);parent.appendChild(item);item.textContent=value;return item};
+text("stamp",d.started.slice(0,16).replace("T","  ")+"  •  FM4 "+d.build);
+const effect=s.preset==="current" ? (s.graphics.find(line=>line.startsWith("present_effect"))||"").split('"')[1] : s.preset;
+text("spec",[s.game==="pfp4"?"Project Forza Plus 4":"FM4",h.gpu,s.window+" window",effect?.toUpperCase(),s.fps+" FPS target"].filter(Boolean).join("  ·  "));
+for(const [label,value] of [["Average FPS",m.avg_fps],["1% low FPS",m.low_1_fps],["Median ms",m.median_ms],["P99 ms",m.p99_ms]]){
+ let card=add(el("stats"),"div","");add(card,"small",label);add(card,"strong",fmt(value))}
+function row(id,cells){let tr=add(el(id),"tr","");for(const cell of cells)add(tr,"td",cell)}
+d.runs.forEach((r,i)=>row("rows",[i+1,fmt(r.duration_s),r.frames,fmt(r.metrics.avg_fps),fmt(r.metrics.low_1_fps),fmt(r.metrics.p99_ms),fmt(r.metrics.max_ms),r.over_33ms,r.dropped]));
+let noisy=Object.keys(names).filter((k,i)=>d.spread_pct[k]>=[3,5,5][i]).map(k=>names[k]);
+text("spread","Run-to-run spread (range ÷ median)  ·  "+Object.entries(d.spread_pct).map(([k,v])=>names[k]+" "+fmt(v)+"%").join("  ·  ")+". "+(series.length<3?"Under three runs. Comparisons are inconclusive.":noisy.length?"Inconclusive for comparison: "+noisy.join(", ")+".":"All three metrics are within the repeatability thresholds."));
+if(diff){el("comparison").hidden=false;text("verdict","Against "+diff.baseline+" / "+diff.verdict);for(let [k,r] of Object.entries(diff.comparisons))row("changes",[names[k],fmt(r.baseline),fmt(r.candidate),fmt(r.change_pct)+"%",r.status])}
+text("machine",[h.cpu,h.ram_gib+" GiB RAM",h.os,"GPU driver "+h.driver].join("  ·  "));
+text("method",series.length+" independent launches with the same initial save and shader cache. Each sample follows "+s.warmup+" seconds at full throttle. Summary values are medians across runs.");
+text("config",["Profile  "+d.profile,"Capture  "+s.collector,"Disc  "+s.disc,"Preset  "+s.preset,"Mode  "+(s.mode||"standard"),"","Copied settings before preset overrides",...s.graphics].join("\n"));
+const canvas=el("plot"),ctx=canvas.getContext("2d"),budget=1000/s.fps;
+let run=0,focus=-1,xs=[];
+const ymin=Math.max(0,Math.floor(Math.min(budget,...series.map(r=>Math.min(...r.ms)))-1));
+const step=Math.max(1,Math.ceil((Math.max(budget,...series.map(r=>Math.max(...r.ms)))+.5-ymin)/5));
+const ymax=ymin+step*5;
+function draw(){
+ const a=series[run],W=canvas.clientWidth,H=canvas.clientHeight,ratio=devicePixelRatio||1;
+ canvas.width=W*ratio;canvas.height=H*ratio;ctx.scale(ratio,ratio);
+ const L=43,R=W-14,T=18,B=H-31,Y=v=>B-(v-ymin)/(ymax-ymin)*(B-T),X=v=>L+v/(s.seconds+.35)*(R-L);
+ ctx.font="12px Consolas,monospace";
+ function line(x,y,u,v,color){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=color;ctx.stroke()}
+ ctx.fillStyle="#aebac8";ctx.textAlign="right";
+ for(let i=0;i<=5;i++){let v=ymin+step*i,y=Y(v);line(L,y,R,y,"#333c46");ctx.fillText(v,L-10,y+4)}
+ ctx.textAlign="center";
+ for(let i=0;i<=s.seconds;i+=Math.ceil(s.seconds/(W<550?4:8)))ctx.fillText(i+"s",X(i),B+20);
+ ctx.setLineDash([4,5]);line(L,Y(budget),R,Y(budget),"#d5fb64");ctx.setLineDash([]);
+ let elapsed=0;xs=a.ms.map(ms=>X((elapsed+=ms)/1000));ctx.strokeStyle="#6fcefa";ctx.lineWidth=1.35;ctx.beginPath();
+ a.ms.forEach((v,i)=>ctx.lineTo(xs[i],Y(v)));ctx.stroke();
+ function dot(i,c,r){ctx.beginPath();ctx.arc(xs[i],Y(a.ms[i]),r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
+ a.drops.forEach(i=>dot(i,"#ffae68",3.2));
+ if(focus>=0){line(xs[focus],T,xs[focus],B,"#c7d2de");dot(focus,"#d5fb64",4.5);
+ text("tip","Interval "+(focus+1)+"  /  "+fmt(a.ms.slice(0,focus+1).reduce((v,t)=>v+t,0)/1000)+" s  /  "+fmt(a.ms[focus])+" ms"+(a.drops.includes(focus)?"  /  dropped":""))}
+ else text("tip","Run "+(run+1)+"  /  "+a.ms.length+" intervals  /  "+a.drops.length+" dropped presents");
+}
+series.forEach((a,i)=>{const btn=add(el("runs"),"button","Run "+(i+1));btn.onclick=()=>{run=i;focus=-1;Array.from(el("runs").children).forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)));draw()}});
+text("legend","Milliseconds by elapsed time  ·  Dashed line at "+fmt(budget)+" ms  ·  Orange dots mark dropped presents");
+canvas.onpointermove=e=>{const x=e.clientX-canvas.getBoundingClientRect().left;focus=xs.reduce((best,t,i)=>Math.abs(t-x)<Math.abs(xs[best]-x)?i:best,0);draw()};
+canvas.onpointerleave=()=>{focus=-1;draw()};
+canvas.onkeydown=e=>{if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();focus=Math.min(xs.length-1,Math.max(0,focus+(e.key==="ArrowRight"?1:-1)));draw()}};
+window.addEventListener("resize",draw);el("runs").firstChild.click();
+</script></body></html>
