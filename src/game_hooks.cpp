@@ -55,6 +55,7 @@
 #include "main_menu.h"
 #include "narrator_mute.h"
 #include "quick_race_laps.h"
+#include "randomiser.h"
 #include "scripted_input.h"
 #include "shadow_map.h"
 #include "string_log.h"
@@ -1370,6 +1371,7 @@ void Fm4CarPickerScene(PPCRegister& r3) {
   const uint8_t* const base = rex::system::kernel_state()->memory()->virtual_membase();
   const uint32_t frontend = LoadGuestWord(base, fm4_guest::kFrontendFlowPointer);
   const uint32_t flow = frontend ? LoadGuestWord(base, frontend + 0x10) : 0;
+  fm4_static_recomp::randomiser::Observe(base, r3.u32, flow);
   g_replay_theater.store(flow == 24, std::memory_order_relaxed);
   static thread_local uint32_t home_scene = 0;
   static thread_local bool profile_on_stack = false;

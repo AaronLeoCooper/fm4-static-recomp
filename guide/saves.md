@@ -20,6 +20,9 @@ same install. Pick the profile beside **PLAY**. The **PROFILE** button manages t
 Before a new version of the game first runs a profile, the launcher zips that profile's save to
 `backups\` in the saves folder (`data\backups\` by default); it keeps the newest three per profile.
 
+For [Randomiser careers](randomiser.md#backups-and-recovery), keep the complete profile or extracted
+backup together. The selected career folder contains its reward history.
+
 ## Importing saves
 
 **PROFILE → IMPORT SAVE** takes one of these folders and copies its saves into a new profile; the

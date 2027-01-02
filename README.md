@@ -122,6 +122,7 @@ ShiftGlue SDK (without this project's game hooks and renderer changes):
 | VRAM at 3x | - | About 8 GB | About 2 GB |
 | Input | Controller or wheel | XInput gamepad | XInput gamepad, [keyboard and mouse](guide/controls.md) with rebindable keys and keycap prompts, [racing wheel and pedals](guide/wheels.md) with force feedback |
 | Disc 2 and DLC | From the disc and Marketplace | Not wired up | Installed at launch from folders you name |
+| [Randomiser prototype](guide/randomiser.md) | - | - | Optional seeded starters and driver rewards for stock FM4 and Project Forza Plus 4 Vanilla |
 | Mods | - | - | [Project Forza Plus 4](guide/project-forza-plus.md) 1.3, set up from its zip |
 | Frame generation tools | - | Not visible to them | [Opt-in](guide/launch-options.md#frame-generation) for Lossless Scaling and NVIDIA Smooth Motion |
 | Xbox LIVE, Kinect | Yes (LIVE servers closed) | No | No |

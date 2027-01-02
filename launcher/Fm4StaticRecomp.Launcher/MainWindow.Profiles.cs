@@ -21,7 +21,7 @@ public partial class MainWindow
         var profiles = host.Profiles.List();
         ProfileCombo.Items.Clear();
         foreach (var profile in profiles)
-            ProfileCombo.Items.Add(new ComboBoxItem { Content = profile.Name, Tag = profile });
+            ProfileCombo.Items.Add(new ComboBoxItem { Content = profile.RandomiserSeed is { } seed ? $"{profile.Name} · Seed {seed}" : profile.Name, Tag = profile });
         var active = profiles.FirstOrDefault(p => p.Id == host.Settings.ActiveProfile) ?? profiles.FirstOrDefault();
         ProfileCombo.SelectedIndex = active is null ? -1 : profiles.ToList().IndexOf(active);
         _loadingProfiles = false;
@@ -89,7 +89,7 @@ public partial class MainWindow
     {
         if (SelectedProfile is not { } profile) return;
         var (name, gamertag) = (profile.Name, profile.Gamertag);
-        var message = "";
+        var message = profile.RandomiserSeed is { } seed ? $"Randomiser seed “{seed}” stays the same after a rename." : "";
         while (true)
         {
             var (answer, values) = await Dialog.PromptAsync(this, "RENAME PROFILE", message,

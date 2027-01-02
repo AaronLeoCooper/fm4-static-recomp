@@ -5,6 +5,12 @@ All live tests used private game and save copies on Windows. The diagnostic has 
 from the checkout build. The installed release and real profile were left intact.
 Preserve the ignored `.local/randomiser` tree when resuming on the test machine.
 
+## Prototype update
+
+The [integrated prototype and live checks](prototype.md) supersede the detached-probe status
+below. Follow the [player guide](../guide/randomiser.md) to try it. Do not install the P5
+diagnostic over the production observer.
+
 ## Decision
 
 **Use the hybrid on the two tested stock images.** Build a per-session reward schedule in a private base database. Let FM4 display, grant and save the car. Observe the ready offer once, record acceptance separately, then reconcile ownership with the saved garage. Acceptance can precede any change to the save. Keep the model order and width stable across content changes while recalculating row IDs.

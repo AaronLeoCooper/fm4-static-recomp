@@ -5,6 +5,11 @@
 Pass these after `tools\run.ps1`'s own parameters (see the [manual install](manual-install.md#4-play)),
 or in the launcher's SETTINGS.
 
+The [Randomiser prototype](randomiser.md) is selected in the launcher. It supplies
+`--fm4_randomiser=true` and `--fm4_randomiser_session=<folder>` together for one run.
+Do not put either flag in Command-line Options. The session contains a private database
+and checks against the selected career.
+
 | Option | Meaning |
 |---|---|
 | `--resolution_scale=1..4` | Internal resolution, a multiple of 1280x720 |

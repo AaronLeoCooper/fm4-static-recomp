@@ -76,6 +76,9 @@ Each profile is a separate save. **PROFILE** adds, renames, imports and deletes 
 SAVE** also takes a career from Xenia Canary, and SETTINGS → ADVANCED → **SAVES FOLDER** keeps the
 saves outside `data\`. All of it: [Profiles and saves](saves.md).
 
+**Settings → Career Rewards → Game Type** chooses Standard or the [Randomiser prototype](randomiser.md)
+for all profiles. The seed belongs to the individual career.
+
 ## Unicorn cars
 
 Unicorn cars were rare gifts on Xbox Live; the game keeps them out of the Autoshow. With the game

@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using Fm4StaticRecomp.Launcher.Controls;
 using Fm4StaticRecomp.Launcher.Core.Pfp4;
 using Fm4StaticRecomp.Launcher.Core.Profiles;
+using Fm4StaticRecomp.Launcher.Core.Randomiser;
 using Fm4StaticRecomp.Launcher.Core.Settings;
 
 namespace Fm4StaticRecomp.Launcher;
@@ -33,6 +34,7 @@ public partial class MainWindow
     private string _commandLineOptions = "";
     private string? _savesFolder, _savesNote;
     private string? _menuMusicFolder, _raceMusicFolder;
+    private bool _randomiser;
     private string _pfp4Mode = DefaultMode;
     private bool _pfp4HarderAi;
     private Button? _saveSettingsButton, _restoreSettingsButton;
@@ -88,6 +90,7 @@ public partial class MainWindow
         _vibrationStrength = settings.VibrationStrength;
         _commandLineOptions = settings.CommandLineOptions;
         (_savesFolder, _savesNote) = (settings.SavesFolder, null);
+        _randomiser = host.Setup.Randomiser;
         (_pfp4Mode, _pfp4HarderAi) = (host.Setup.Pfp4Mode ?? DefaultMode, host.Setup.Pfp4HarderAi);
         _settingsLoaded = true;
         BuildSettingsPanel("");
@@ -174,6 +177,7 @@ public partial class MainWindow
                || _raceMusicFolder != settings.RaceMusicFolder
                || _vibrationStrength != settings.VibrationStrength
                || !string.Equals(_savesFolder, settings.SavesFolder, StringComparison.OrdinalIgnoreCase)
+               || _randomiser != host.Setup.Randomiser
                || (Pfp4Install && (_pfp4Mode != (host.Setup.Pfp4Mode ?? DefaultMode) || _pfp4HarderAi != host.Setup.Pfp4HarderAi));
     }
 
@@ -251,6 +255,13 @@ public partial class MainWindow
                 ModeHelp + " A career started in another mode loads with a warning, once.", alwaysHelp: true));
             SettingsBody.Children.Add(Option("HARDER AI", HarderAiHelp, _pfp4HarderAi, v => _pfp4HarderAi = v));
         }
+
+        SettingsBody.Children.Add(Header("CAREER REWARDS"));
+        var type = Combo(GameTypes, _randomiser ? 1 : 0);
+        type.SelectionChanged += (_, _) => _randomiser = type.SelectedIndex == 1;
+        SettingsBody.Children.Add(Labelled("GAME TYPE", type,
+            "Applies to all profiles. Randomiser shuffles starter cars and driver prizes using the profile's original seed. Back up your save before trying the prototype." +
+            (Pfp4Install ? " " + RandomiserSession.NeedsVanilla : ""), alwaysHelp: true));
 
         SettingsBody.Children.Add(Header("LAUNCH OPTIONS"));
         var languages = GameLanguages.All;
@@ -579,6 +590,7 @@ public partial class MainWindow
         if (_host is not { GameRunning: false } host || _busy) return false;
         try
         {
+            RandomiserSession.ValidateMode(_randomiser, Pfp4Install, _pfp4Mode);
             string? leftover = null;
             if (!string.Equals(_savesFolder, host.Settings.SavesFolder, StringComparison.OrdinalIgnoreCase))
             {
@@ -604,6 +616,12 @@ public partial class MainWindow
                 Pfp4Modes.Switch(host.Layout, host.ModManifest(host.Settings.ActiveVersion ?? host.BuildKey), host.Setup,
                     _pfp4Mode, _pfp4HarderAi);
                 AppendLog($"Project Forza Plus 4: {ModeText(_pfp4Mode, _pfp4HarderAi)}.");
+            }
+            if (_randomiser != host.Setup.Randomiser)
+            {
+                host.Setup.Randomiser = _randomiser;
+                try { host.Setup.Save(); }
+                catch { host.Setup.Randomiser = !_randomiser; throw; }
             }
             _graphics?.Save();
             var settings = host.Settings;

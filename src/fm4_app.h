@@ -60,6 +60,7 @@
 #include "free_camera.h"
 #include "ui/dev_tools_page.h"
 #include "quick_restart.h"
+#include "randomiser.h"
 #include "scripted_input.h"
 #include "shader_cache/cache_writer.h"
 #include "shader_cache/disc_shaders.h"
@@ -339,6 +340,11 @@ class Fm4App final : public rex::ReXApp {
       return false;
     }
     if (fm4_static_recomp::CurrentToolMode() == fm4_static_recomp::ToolMode::kNone) {
+      if (!fm4_static_recomp::randomiser::Install(runtime()->file_system(), paths.game_data_root,
+              paths.user_data_root, [this] { app_context().RequestDeferredQuit(); })) {
+        REXLOG_ERROR("Randomiser session is missing, incompatible or damaged. Start from the launcher.");
+        return false;
+      }
       fm4_static_recomp::InstallMixerOptions(paths.game_data_root);
     }
     if (fm4_static_recomp::CurrentToolMode() == fm4_static_recomp::ToolMode::kShaderCache) {

@@ -7,7 +7,7 @@ namespace Fm4StaticRecomp.Launcher.Core.Profiles;
 // profile a save imported from Xenia was made with (the game ties a save to it), null for the runtime's own.
 public sealed record Profile(string Id, string Folder, string Name, string Gamertag, string? LastBackedUpVersion,
     string Game = "vanilla", string? Pfp4Mode = null, bool? Pfp4HarderAi = null, string? ImportWarning = null,
-    string? Xuid = null)
+    string? Xuid = null, bool Randomiser = false, string? RandomiserSeed = null)
 {
     public string User => Path.Combine(Folder, "user");
 }

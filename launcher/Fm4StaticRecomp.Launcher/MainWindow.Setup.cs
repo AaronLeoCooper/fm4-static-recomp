@@ -11,6 +11,7 @@ using Fm4StaticRecomp.Launcher.Core.Discs;
 using Fm4StaticRecomp.Launcher.Core.Install;
 using Fm4StaticRecomp.Launcher.Core.Pfp4;
 using Fm4StaticRecomp.Launcher.Core.Profiles;
+using Fm4StaticRecomp.Launcher.Core.Randomiser;
 using Fm4StaticRecomp.Launcher.Core.Setup;
 using Fm4StaticRecomp.Launcher.Core.Updates;
 
@@ -91,6 +92,8 @@ public partial class MainWindow
         ModButtons.IsVisible = ModOptions.IsVisible = !setup.Pfp4Applied;
         if (ModeCombo.ItemCount == 0)
         {
+            SetupGameType.ItemsSource = GameTypes;
+            SetupGameType.SelectedIndex = setup.Randomiser ? 1 : 0;
             ModeCombo.ItemsSource = Pfp4ModeNames.Select(m => m.ToUpperInvariant()).ToList();
             ModeCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Pfp4ModeNames, setup.Pfp4Mode ?? DefaultMode));
             ToolTip.SetTip(ModeCombo, ModeHelp);
@@ -159,6 +162,7 @@ public partial class MainWindow
     private bool Pfp4Chosen => _host is { } host &&
                                (GameFixed(host.Setup) ? host.Setup.Game == ProfileStore.Pfp4 : Pfp4Choice.IsChecked == true);
 
+    private static readonly string[] GameTypes = ["STANDARD", "RANDOMISER (PROTOTYPE)"];
     private const string DefaultMode = "normal";
     private static readonly string[] Pfp4ModeNames = ["normal", "hard", "sandbox", "vanilla"];
     private const string ModeHelp =
@@ -217,7 +221,7 @@ public partial class MainWindow
         var open = !_busy && _mode == Mode.Setup;
         BrowseButton.IsEnabled = BrowseFolderButton.IsEnabled = open;
         BrowseDisc2Button.IsEnabled = BrowseDisc2FolderButton.IsEnabled = Disc2LaterButton.IsEnabled = open;
-        VanillaChoice.IsEnabled = Pfp4Choice.IsEnabled = open;
+        SetupGameType.IsEnabled = VanillaChoice.IsEnabled = Pfp4Choice.IsEnabled = open;
         BrowseModButton.IsEnabled = BrowseModFolderButton.IsEnabled = ModeCombo.IsEnabled = HarderAiCheck.IsEnabled = open;
         ProfileNameBox.IsEnabled = StartCombo.IsEnabled = OwnershipCheck.IsEnabled = open;
         ChooseSetupSaveButton.IsEnabled = ClearSetupSaveButton.IsEnabled = open;
@@ -371,6 +375,8 @@ public partial class MainWindow
         SetProgress(-1, "Preparing the source.");
         try
         {
+            var randomiser = SetupGameType.SelectedIndex == 1;
+            RandomiserSession.ValidateMode(randomiser, Pfp4Chosen, host.Setup.Pfp4Applied ? host.Setup.Pfp4Mode : SelectedMode);
             await host.PrepareSourceAsync(cancellation);
             var manifest = await Task.Run(host.Manifest, cancellation);
             if (SpaceCheck.Problem(host.Layout.Root, SetupSpace(host), FreeBytes, OperatingSystem.IsLinux()) is { } space)
@@ -389,6 +395,8 @@ public partial class MainWindow
             }
             var disc2Problem = await InstallDisc2Async(host, manifest, cancellation);
             if (!await CreateProfileAsync(host)) return;
+            host.Setup.Randomiser = randomiser;
+            host.Setup.Save();
             _stepOverrides.Clear();
             ShowMode(Mode.Ready);
             if (disc2Problem is not null)

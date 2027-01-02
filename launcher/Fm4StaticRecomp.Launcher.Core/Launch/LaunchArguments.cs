@@ -24,7 +24,7 @@ public static class LaunchArguments
     ];
 
     public static IReadOnlyList<string> ForPlay(InstallLayout layout, string version, Profile profile,
-        LauncherSettings settings, IPlatform platform, string installGame = "vanilla", int displayDpi = 96)
+        LauncherSettings settings, IPlatform platform, string installGame = "vanilla", int displayDpi = 96, bool randomiser = false)
     {
         var options = new Dictionary<string, string>
         {
@@ -80,6 +80,10 @@ public static class LaunchArguments
         foreach (var option in SplitCommandLine(settings.CommandLineOptions))
         {
             var name = NameOf(option);
+            if (name.StartsWith("--fm4_randomiser", StringComparison.OrdinalIgnoreCase) ||
+                (randomiser && name is "--game_data_root" or "--user_data_root" or "--user_xuid" or "--update_data_root"
+                    or "--fm4_disc2_packages" or "--fm4_dlc_packages" or "--fm4_install_only"))
+                throw new InvalidDataException($"Remove {name} from Command-line Options. The launcher manages Randomiser and career paths.");
             args.RemoveAll(a => NameOf(a) == name);
             args.Add(option);
         }

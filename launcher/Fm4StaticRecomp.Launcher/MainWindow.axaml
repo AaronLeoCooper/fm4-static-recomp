@@ -45,6 +45,11 @@
                                     <RadioButton x:Name="Pfp4Choice" GroupName="Game" Content="PROJECT FORZA PLUS 4"
                                                  IsCheckedChanged="Game_Changed"/>
                                 </WrapPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <TextBlock Classes="stepTitle" Text="GAME TYPE" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="SetupGameType" Width="230" AutomationProperties.Name="Game type"/>
+                                </StackPanel>
+                                <TextBlock Classes="help" TextWrapping="Wrap" Text="Randomiser uses your profile name to shuffle starter cars and driver prizes. Requires Vanilla career mode with Project Forza Plus 4."/>
                             </StackPanel>
                         </Grid>
                         <Grid ColumnDefinitions="34,*">

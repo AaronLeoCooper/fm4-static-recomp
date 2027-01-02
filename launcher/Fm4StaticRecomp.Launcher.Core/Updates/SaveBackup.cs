@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Text.RegularExpressions;
 using Fm4StaticRecomp.Launcher.Core.Platform;
 using Fm4StaticRecomp.Launcher.Core.Profiles;
+using Fm4StaticRecomp.Launcher.Core.Randomiser;
 
 namespace Fm4StaticRecomp.Launcher.Core.Updates;
 
@@ -14,8 +15,17 @@ public static class SaveBackup
     {
         Directory.CreateDirectory(backupsFolder);
         var zip = Path.Combine(backupsFolder, $"{profile.Id}-{version}-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+        var history = RewardHistory.Read(profile);
         using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+        {
             Add(archive, profile.User, "", platform);
+            if (history is not null)
+            {
+                var entry = archive.CreateEntry($"{history.Xuid}/{RewardHistory.BindingName}");
+                using var writer = new StreamWriter(entry.Open());
+                writer.Write(RewardHistory.Binding(profile));
+            }
+        }
         Prune(backupsFolder, profile.Id);
         return zip;
     }

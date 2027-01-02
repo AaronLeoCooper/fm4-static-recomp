@@ -3,6 +3,7 @@
 // Adapted from Pinyon Shift's launcher (launcher/PinyonShift.Launcher.Desktop, BSD-3-Clause; see THIRD_PARTY_NOTICES.md).
 using System.ComponentModel;
 using Fm4StaticRecomp.Launcher.Core.Profiles;
+using Fm4StaticRecomp.Launcher.Core.Randomiser;
 
 namespace Fm4StaticRecomp.Launcher;
 
@@ -21,7 +22,8 @@ public partial class MainWindow
             if (_host?.Graphics() is { } graphics && int.TryParse(graphics.Value("resolution_scale"), out var value)) scale = value;
         }
         catch (Exception error) when (error is IOException or InvalidDataException or System.Text.Json.JsonException or KeyNotFoundException) { }
-        Subhead.Text = $"Vulkan · {scale}× ({1280 * scale} × {720 * scale}) · F6 opens settings in game";
+        var gameType = _host?.Setup.Randomiser == true ? "Randomiser · " : "";
+        Subhead.Text = $"{gameType}Vulkan · {scale}× ({1280 * scale} × {720 * scale}) · F6 opens settings in game";
     }
 
     private async Task PlayAsync(Profile? chosen = null)
@@ -44,7 +46,7 @@ public partial class MainWindow
             if (profile.ImportWarning is { } warning) AppendLog($"Profile {profile.Name} was imported past a warning: {warning}.");
             exitCode = await session.RunAsync(profile);
         }
-        catch (Exception error) when (error is Win32Exception or IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception error) when (error is Win32Exception or IOException or UnauthorizedAccessException or InvalidOperationException or InvalidDataException)
         {
             OpenSkippedWindow();
             ShowFailure("THE GAME DID NOT START", error.Message);
@@ -97,6 +99,21 @@ public partial class MainWindow
     // of unknown mode (an imported save) takes the current one silently, as does a Harder AI change.
     private async Task<bool> AcceptModeAsync(LauncherHost host, Profile profile)
     {
+        try
+        {
+            RandomiserSession.ValidateMode(host.Setup.Randomiser, host.Setup.Game == ProfileStore.Pfp4, host.Setup.Pfp4Mode);
+            if (RandomiserSession.Warning(profile, host.Setup.Randomiser) is { } change)
+            {
+                OpenSkippedWindow();
+                if (await Dialog.AskAsync(this, "CHANGE GAME TYPE", change, "CONTINUE", "CANCEL") != "CONTINUE") return false;
+            }
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            OpenSkippedWindow();
+            await Dialog.AskAsync(this, "GAME TYPE", error.Message, "OK");
+            return false;
+        }
         if (host.Setup.Game != ProfileStore.Pfp4 || host.Setup.Pfp4Mode is not { } mode) return true;
         var harderAi = host.Setup.Pfp4HarderAi;
         if (profile.Pfp4Mode == mode && profile.Pfp4HarderAi == harderAi) return true;

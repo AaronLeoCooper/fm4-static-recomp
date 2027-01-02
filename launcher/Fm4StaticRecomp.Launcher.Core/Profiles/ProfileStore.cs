@@ -5,6 +5,7 @@ using Fm4StaticRecomp.Launcher.Core.Content;
 using Fm4StaticRecomp.Launcher.Core.Install;
 using Fm4StaticRecomp.Launcher.Core.Pfp4;
 using Fm4StaticRecomp.Launcher.Core.Platform;
+using Fm4StaticRecomp.Launcher.Core.Randomiser;
 using Fm4StaticRecomp.Launcher.Core.Settings;
 using Fm4StaticRecomp.Launcher.Core.Setup;
 
@@ -202,6 +203,7 @@ public sealed class ProfileStore(InstallLayout layout, IPlatform platform, strin
             if (StampFile(sourceStateOrUser) is { } repaired && TomlFile.Load(repaired).Get(XeniaRepairedKey) == "true")
                 toml.Set(XeniaRepairedKey, "true", quoted: false);
             toml.Save(path);
+            RewardHistory.Restore(Read(profile.Folder), stamp);
         }
         catch
         {
@@ -388,7 +390,16 @@ public sealed class ProfileStore(InstallLayout layout, IPlatform platform, strin
         return new Profile(id, folder, file.Get("name") ?? id, file.Get("gamertag") ?? "Player",
             file.Get("last_backed_up_version"), file.Get("game") ?? Vanilla, file.Get("pfp4_mode"),
             bool.TryParse(file.Get("pfp4_harder_ai"), out var harderAi) ? harderAi : null, file.Get("import_warning"),
-            file.Get("xuid"));
+            file.Get("xuid"), file.Get("randomiser") == "true", file.Get("randomiser_seed"));
+    }
+
+    internal static void RecordGameType(Profile profile, bool enabled, string seed)
+    {
+        var path = Path.Combine(profile.Folder, FileName);
+        var file = TomlFile.Load(path);
+        file.Set("randomiser", enabled ? "true" : "false", quoted: false);
+        file.Set("randomiser_seed", seed, quoted: true);
+        file.Save(path);
     }
 
     private void Stamp(string folder, string? mode, bool? harderAi)

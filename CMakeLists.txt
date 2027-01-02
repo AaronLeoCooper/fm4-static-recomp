@@ -35,6 +35,7 @@ set(FM4_HOST_SOURCES
     src/disc2_install.cpp
     src/dlc_licenses.cpp
     src/game_hooks.cpp
+    src/randomiser.cpp
     src/main_menu.cpp
     src/audio_gain.cpp
     src/custom_music.cpp
@@ -135,6 +136,7 @@ if(FM4_BUILD_TESTS)
         tests/menu_test.cpp
         tests/dev_tools_page_test.cpp
         tests/quick_restart_test.cpp
+        tests/randomiser_test.cpp
         src/car_dirt.cpp
         src/audio_gain.cpp
         src/custom_music.cpp

@@ -3,6 +3,7 @@
 using System.Diagnostics;
 using Fm4StaticRecomp.Launcher.Core.Launch;
 using Fm4StaticRecomp.Launcher.Core.Profiles;
+using Fm4StaticRecomp.Launcher.Core.Randomiser;
 using Fm4StaticRecomp.Launcher.Core.Updates;
 
 namespace Fm4StaticRecomp.Launcher;
@@ -23,10 +24,13 @@ public sealed class GameSession(LauncherHost host)
         host.GameRunning = true;
         try
         {
-            await Task.Run(() =>
+            var arguments = LaunchArguments.ForPlay(host.Layout, version, profile, host.Settings, host.Platform,
+                host.Setup.Game ?? "vanilla", DisplayInfo.PrimaryDpi(), host.Setup.Randomiser);
+            using var randomiser = await Task.Run(() =>
             {
                 host.Profiles.EnsureContentLink(profile);
                 PlayPreparation.BackupIfNeeded(profile, version, host.Profiles, host.Layout, host.Platform);
+                return RandomiserSession.Prepare(host.Layout, version, host.Setup, profile);
             });
             host.Settings.SaveSkipTitleScreen();
             Directory.CreateDirectory(host.Layout.Logs);
@@ -35,12 +39,18 @@ public sealed class GameSession(LauncherHost host)
                 UseShellExecute = false,
                 WorkingDirectory = host.Layout.BuildFolder(version),
             };
-            foreach (var argument in LaunchArguments.ForPlay(host.Layout, version, profile, host.Settings, host.Platform, host.Setup.Game ?? "vanilla", DisplayInfo.PrimaryDpi()))
-                start.ArgumentList.Add(argument);
+            foreach (var argument in arguments) start.ArgumentList.Add(argument);
+            if (randomiser is not null)
+            {
+                start.ArgumentList.Add("--fm4_randomiser=true");
+                start.ArgumentList.Add($"--fm4_randomiser_session={randomiser.Folder}");
+                start.Environment["FM4_RANDOMISER_REQUIRED"] = "1";
+            }
             StartedUtc = DateTime.UtcNow;
             using var process = Process.Start(start)!;
             ProcessId = process.Id;
             await process.WaitForExitAsync();
+            randomiser?.CheckResult();
             host.Settings.RefreshSkipTitleScreen();
             return process.ExitCode;
         }

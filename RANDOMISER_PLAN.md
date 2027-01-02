@@ -2,7 +2,9 @@
 
 - [Upstream proposal in issue #218](https://github.com/i2kiselev/fm4-static-recomp/issues/218)
 - [Development fork](https://github.com/AaronLeoCooper/fm4-static-recomp)
-- **Status** — [Spike results and handoff](randomiser-spikes/RESUME.md) cover stock 1.0, stock Rev 1 USA and PFP4 Vanilla. The probes are separate from the game and launcher.
+- **Status** — The [opt-in prototype](guide/randomiser.md) connects the launcher and game.
+  [Spike results](randomiser-spikes/RESUME.md) and [prototype checks](randomiser-spikes/prototype.md)
+  cover stock 1.0, stock Rev 1 USA and PFP4 Vanilla.
 
 ## 1. Objective
 
@@ -169,7 +171,7 @@ offer included a newly installed car and persisted after restart.
 already in the garage. Compare a pre-write snapshot, a completed grant and a conflicting
 save. Require evidence of one more instance and the expected reward advance before
 marking a claim complete. Then connect preflight and recovery to a private launch and
-import test. The production launcher still has no Randomiser checks.
+import test. The prototype now performs launcher checks. Automatic save confirmation remains open.
 
 ## 7. Testing and acceptance criteria
 

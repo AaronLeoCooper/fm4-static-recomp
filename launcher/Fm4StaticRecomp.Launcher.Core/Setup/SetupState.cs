@@ -28,6 +28,7 @@ public sealed class SetupState
     public string? Game { get; set; }
     public string? Pfp4Mode { get; set; }
     public bool Pfp4HarderAi { get; set; }
+    public bool Randomiser { get; set; }
     public bool Pfp4Applied { get; set; }
 
     [JsonIgnore]
