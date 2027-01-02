@@ -2,7 +2,7 @@
 
 - [Upstream proposal in issue #218](https://github.com/i2kiselev/fm4-static-recomp/issues/218)
 - [Development fork](https://github.com/AaronLeoCooper/fm4-static-recomp)
-- **Status** — Proofs of concept completed on 1.0. [Spike results and handoff](randomiser-spikes/RESUME.md) cover stock and PFP4 Vanilla. Rev 1 gameplay and production integration remain open.
+- **Status** — [Spike results and handoff](randomiser-spikes/RESUME.md) cover stock 1.0, stock Rev 1 USA and PFP4 Vanilla. The probes are separate from the game and launcher.
 
 ## 1. Objective
 
@@ -116,7 +116,7 @@ FM4 finish saving an award? How much work will it take to maintain the mappings 
 
 ### Recommendation after the spikes
 
-**Prototype a hybrid on the 1.0 code image.** Let FM4 present, award and save the cars.
+**Prototype a hybrid on both tested stock code images.** Let FM4 present, award and save the cars.
 Use a private session database to control the choices and a read-only runtime observer to
 record what the player actually saw. Keep Standard unchanged and fail closed for unsupported
 images or missing required content.
@@ -135,17 +135,20 @@ images or missing required content.
 3. **Reconcile acceptance with the save.** The [claim trace](randomiser-spikes/P5-claim.md)
    distinguished acceptance from cancellation. Persist the selected ID separately until the
    game save confirms the outcome. Reopening or cancelling must never consume another draw.
-   Test interrupted writes, including the case where the player already owns that model.
+   The [post-race check](randomiser-spikes/P5-race.md) found a second picker flow and
+   recovered an unclaimed offer from a copy made immediately after acceptance. A duplicate
+   already in the garage still needs a live test.
 4. **Preserve career history.** [P3](randomiser-spikes/P3-persistence.md) found that selecting
    a save for import can omit a history file at the user root. Associate history explicitly
-   with the selected career. [P4](randomiser-spikes/P4-draws.md) shows why skipped draws
+   with the selected career. [P9](randomiser-spikes/P9-recovery.md) tested this through
+   Launcher.Core with an explicit backup root and selected XUID. [P4](randomiser-spikes/P4-draws.md) shows why skipped draws
    must be recorded and why a jump in level alone cannot prove that a prize was skipped.
 
 The database can change a pending offer on reload. A runtime observer can detect that change
 but cannot recover the original choices without saved history. This is the reason to combine
-the two approaches. The session overlay and recovery protocol still need an end-to-end test.
-[Rev 1 mapping checks](randomiser-spikes/P6-sites.md) do not establish that the object layouts
-match. Keep Rev 1 disabled until its own disc image and live observations have been verified.
+the two approaches. [Rev 1 USA](randomiser-spikes/P6-rev1.md) passed both pending lists,
+cancel, claim and garage reload on a transferred save. Keep the image-specific guard and
+repeat post-race checks there. PFP4 uses 1.0 code.
 
 ## 6. Proof of concept and next experiment
 
@@ -157,14 +160,16 @@ match. Keep Rev 1 disabled until its own disc image and live observations have b
 
 Steps 1–4 passed for the tested stock 1.0 cases. The ix20 entered the opening event.
 The F40 survived a restart and could be driven. Step 5 covered PFP4 Vanilla on 1.0.
-The late-level runs used accelerated progression.
+The late-level runs used accelerated progression. [P8](randomiser-spikes/P8-overlay.md)
+verified a pending three-car offer across a restart and added content. Missing content
+blocked the detached helper. Restoring it reproduced the generated database. The next
+offer included a newly installed car and persisted after restart.
 
-**Next, test one pending reward across a restart.** Generate a private three-car offer,
-record it, exit before claiming, then add content that sorts ahead of the original choices.
-Verify the same order and width after reopening. Remove a required model and confirm the
-launcher blocks play until it is restored. Claim the car, restart, and check that the
-next offer includes newly eligible models while preserving the previous reservations.
-Check the original database and PFP4 caches after both normal exit and interrupted launch.
+**Next, verify saved progress and garage counts independently.** Start with a model
+already in the garage. Compare a pre-write snapshot, a completed grant and a conflicting
+save. Require evidence of one more instance and the expected reward advance before
+marking a claim complete. Then connect preflight and recovery to a private launch and
+import test. The production launcher still has no Randomiser checks.
 
 ## 7. Testing and acceptance criteria
 
@@ -196,5 +201,5 @@ release branch when one exists, otherwise main.
 
 Read the [spike handoff](randomiser-spikes/RESUME.md), [contribution rules](CONTRIBUTING.md)
 and any new feedback on [issue #218](https://github.com/i2kiselev/fm4-static-recomp/issues/218).
-Start with the pending-offer experiment in section 6. Keep the game, profile, content and
+Start with the recovery experiment in section 6. Keep the game, profile, content and
 cache copies isolated. Run only one game session at a time.

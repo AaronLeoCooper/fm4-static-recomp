@@ -43,8 +43,8 @@ Check r3's vtable at 0x825EEF88 against 0x82045E7C and record r3 +0x160,
 the parent vtable, and the pending reward ID. Compare an acceptance, cancellation
 and ordinary purchase before assigning prize semantics. Check whether the
 colour +0xBC and popup +0xC0 pointers actually match. The trace currently
-shows matching payload values only. These popup addresses and candidate
-functions have no checked-in [Rev 1 mappings](P6-rev1.md).
+shows matching payload values only. [P6 sites](P6-sites.md) maps the
+corresponding Rev 1 popup and payload routines for the diagnostic.
 
 ## Timing controls
 

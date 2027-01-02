@@ -1,31 +1,33 @@
 # P6 · Rev 1 observation coverage
 
-**Offline checks complete.** All five [P5](P5-hooks.md) callbacks resolve
-for both code images. Rev 1 runtime compatibility remains unverified and
-the current diagnostic explicitly disables logging there. Keep Rev 1
-Randomiser support off until a Rev 1 build reproduces the offer and claim
-observations. No game launches, builds or profile access in this spike.
+**Passed on stock Rev 1 USA for two pending offers.** The diagnostic read
+both complete lists before scrolling. Cancellation reopened the same list,
+and both chosen models appeared in My Cars after restarting. The trial used
+the stock executable with a private modified database and a transferred
+1.0 save. It does not cover fresh Rev 1 progression, Europe or PFP4. PFP4
+uses the 1.0 code image even on a Rev 1 installation.
 
-## Local inventory
+## Image and parity checks
 
-The project’s `tools/code_images.py` matched the original Disc 1 extraction
-and the private live fixture to 1.0 USA by `default.xex` SHA-256. Both the
-launcher game folder and the private Vanilla fixture matched Project Forza
-Plus 4 1.3, also code image 1.0. The checkout and installed 0.4.0 generated
-trees each select 1.0. No Rev 1 translation was present in either tree.
+The supplied USA Rev 1 play disc extracted to the ignored
+`.local/randomiser/rev1/disc` folder. All **4,001 shared and 64 release-specific**
+files passed size and SHA-256 checks against the supported disc manifest.
+Code generation identified media 33E7B39F and selected `rev1`. A second
+private tree at `.local/r6` kept the checkout on 1.0. The private
+`.local/releases.json` maps `1.0 USA` and `Rev 1 USA` to the original extractions.
 
-`config/supported-discs.json` identifies Rev 1 Europe (media ID 42C67824)
-and USA (33E7B39F) as the two supported sources of code image `rev1`.
-A modded install from either disc still uses 1.0 code.
+The first full parity run found a missing review note on Fm4BadgeCaptionDraw.
+Both owning functions span 0x1F4 bytes, with the hook at +0x18C and the
+same hook fingerprint. Their only normalized difference was an earlier load
+at 0x822FA6E4 (+0x120) vs 0x822FA1A4 (+0x124). The draw hook still uses the
+matrix at r1+0x90. Recorded that difference in the Rev 1 port table without
+changing any target or fingerprint. The repeat checked **234 canonical
+addresses, both images, no skips**. All nine code-image tests passed.
 
-## Baseline checks
-
-- `python -B tools/release_parity.py` passed its table checks for 234
-  canonical address records. It explicitly skipped disc verification because
-  `.local/releases.json` is absent.
-- `python -B -m unittest discover -s tools/tests -p test_code_images.py`
-  passed all nine tests. They cover image selection, address rewriting and
-  synthetic code normalization. They cannot validate any Rev 1 instruction.
+~~~powershell
+.local/venv/Scripts/python -B tools/release_parity.py
+.local/venv/Scripts/python -B randomiser-spikes/p6_sites.py ../extracted/fm4 .local/randomiser/rev1/disc
+~~~
 
 ## Static coverage
 
@@ -52,35 +54,37 @@ sites and the same +0x10 flow field. The base car picker vtable maps from
 0x82034114 to 0x820346B4. These records do not establish that a particular
 prize scene uses the base vtable.
 
-The [P3](P3-persistence.md) Quick Race query control, XP bars and World
-Tour event hooks all resolve. The proposed list submission at 0x82665FC0,
-caller 0x82508B20, call site 0x82508D0C and unnamed selector vtables
-0x8203428C, 0x8203441C and 0x820397B4 have no canonical port entries.
-They each need separate identification if selected for a new hook. A
-constant address shift would be unreliable even between the five sites above.
+## Live replay
 
-The private check can also look up new 1.0 addresses without touching
-the active build. Run from this checkout with Python 3.11 or newer.
+[Independent layout checks](P6-sites.md) supplied image-specific vtables
+and the name caller. The detached [observer](p5_probe.inc) uses
+`FM4_P6_REV1_MODELS` on Rev 1 and ignores the 1.0 opt-in there. The two
+catalogues have identical keys for these test cars. The diagnostic was
+compiled with the private Rev 1 Release build. It ran on a second game
+copy with one reward substitution (1257 → 340) and the first two XP
+thresholds set to 5 and 10. No Disc 2 or DLC packs were present.
 
-```powershell
-python -B .local/randomiser/rev1/check.py 82DC36E8 82034114 82665FC0
-```
+The private `runs/revFirst` session used the stock 1.0 `firstPicker` snapshot.
+Both offers appeared in career flow 10 on the Rev 1 picker 0x820346B4.
+Times below are local on 2027-01-02.
 
-For the results of checking the additional list and grant targets, see [P6 sites](P6-sites.md).
+| Event | Observation |
+|---|---|
+| 19:01:09.184 | Level 1 returned seven of seven in order 340, 1261, 1374, 1037, 1082, 1061, 1047. |
+| Cursor sweep | From centre to left edge then all the way right, name lookups gave 340, 1374, 1082, 1047, 1082, 1374, 340, 1261, 1037, 1061. Caller 0x82360938, parent 0x824FCABC. |
+| 19:01:49.830 | Back from confirmation and colour for 1261 produced one re-entry with 340 centred. No acceptance for 1261. |
+| 19:02:00.285 | One acceptance for 340. The colour scene owned popup 0x820464BC with matching direct and payload IDs. Child 0x8202B214 followed. |
+| 19:02:03.899 | Level 2 returned three of five in order 1110, 1282, 1395. Focus from centre to left then right gave 1110, 1395, 1110, 1282. |
+| 19:02:19.345 | One acceptance for 1282 on the same popup type. Each grant produced two thumbnail renders. |
 
-## What remains
+Closed the private process normally and restarted from a copy of its saved
+XUID in `runs/revGarage`. Cancelling the main menu exit popup generated
+answer 0x7E570002. My Cars (0x8203AFFC) showed Ka, **240SX SE E 275** and
+**F40 S 700**. Both name lookups used the same caller as the prize picker.
+No offer or acceptance fired on this restart. The separate garage check
+is what confirms ownership. Preview, acceptance and thumbnail events all
+precede that evidence.
 
-1. A stock Rev 1 Disc 1 extraction is needed for instruction checks. With
-   both stock images in `.local/releases.json`, run `tools/release_parity.py`
-   under the project's development Python environment. The current Python
-   lacks the optional Crypto and Capstone modules. Confirm that the report
-   names both images and that no image check was skipped.
-2. The [probe](p5_probe.inc) returns immediately from `ProbeModels` on
-   other images, leaving its model and name lists empty. Preserve this
-   guard until a separate diagnostic can check the Rev 1 scene layout,
-   localization keys, caller addresses and prize-specific object fields.
-   The declared hook registers alone cannot verify those details.
-3. Repeat the isolated first and second offers, cursor and cancel controls,
-   unrelated popup, claim and reload on Rev 1. Compare actual ordered IDs
-   and selected IDs against the visible choices. A thumbnail or dialog
-   callback alone cannot establish a saved claim.
+Keep both stock images in the next prototype test matrix. This diagnostic
+is Windows-only, uses an explicit local model list and tracks one career
+in memory. It is not a launcher feature.

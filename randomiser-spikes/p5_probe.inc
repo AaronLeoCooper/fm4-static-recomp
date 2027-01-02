@@ -7,12 +7,22 @@
 #endif
 #include <windows.h>
 namespace {
+// The stock images share these field offsets, but not their object identities.
+// Use separate opt-ins to avoid enabling an unrequested diagnostic.
+struct ProbeLayout {
+  uint32_t nameCaller, colour, preview, grant, picker, source, result;
+};
+constexpr bool kProbeRev1 = fm4_guest::kCodeImage == "rev1";
+constexpr ProbeLayout kProbe = kProbeRev1
+    ? ProbeLayout{0x82360938, 0x82027E34, 0x82030A4C, 0x820464BC, 0x820346B4, 0x820560A4, 0x820D2EDC}
+    : ProbeLayout{0x82360E00, 0x82027614, 0x820304DC, 0x82045E7C, 0x82034114, 0x82055A54, 0x820D273C};
+
 struct ProbeModels {
   std::unordered_map<uint32_t,uint32_t> names;
   std::unordered_set<uint32_t> ids;
   ProbeModels() {
-    if (fm4_guest::kCodeImage != "1.0") return;
-    const auto* path = std::getenv("FM4_P5_MODELS");
+    if (!kProbeRev1 && fm4_guest::kCodeImage != "1.0") return;
+    const auto* path = std::getenv(kProbeRev1 ? "FM4_P6_REV1_MODELS" : "FM4_P5_MODELS");
     if (!path || !*path) return;
     if (auto* file = std::fopen(path, "r")) {
       unsigned id, first, second;
@@ -32,7 +42,7 @@ void ProbeLookup(const uint8_t* base, uint32_t sp, uint32_t table, uint32_t key,
   const auto& keys = ProbeConfig().names;
   if (auto it = keys.find(key & 65535u); it != keys.end()) {
     static thread_local uint32_t last = 0;
-    if (last != key) REXLOG_INFO("P5 lookup model={} key={:08X} table={:08X} lr={:08X} parent={:08X}", it->second, key, table, caller, caller==0x82360E00 ? LoadGuestWord(base,sp+0x58) : 0u);
+    if (last != key) REXLOG_INFO("P5 lookup model={} key={:08X} table={:08X} lr={:08X} parent={:08X}", it->second, key, table, caller, caller==kProbe.nameCaller ? LoadGuestWord(base,sp+0x58) : 0u);
     last = key;
   }
 }
@@ -69,7 +79,8 @@ void ProbeScenes(const uint8_t* base, uint32_t root, uint32_t flow) {
       auto update = readable(table,12) ? LoadGuestWord(base,table+8) : 0;
       REXLOG_INFO("P5 scene i={} flow={} vt={:08X} update={:08X} screen={:08X} active={} popup={:08X}",i,flow,table,update,screen,unsigned(active),popup);
     }
-    if (!active || flow != 10 || !last.hits.empty()) continue;
+    // Pending on career entry (10), or still in Event List after a scoring race (16).
+    if (!active || (flow != 10 && flow != 16) || !last.hits.empty()) continue;
     // Diagnostic for one private career. Keep the offer through cancel/re-entry.
     struct Pending {
       uint32_t level = 0;
@@ -84,18 +95,20 @@ void ProbeScenes(const uint8_t* base, uint32_t root, uint32_t flow) {
       return ReadProcessMemory(GetCurrentProcess(), base + addr, buffer.data(),
                                buffer.size(), &copied) && copied == buffer.size();
     };
-    if (table == 0x82027614) {
-      std::array<uint8_t, 0x16C> colour;
+    if (table == kProbe.colour) {
+      std::array<uint8_t, 0x1F5> colour;
       std::array<uint8_t, 0x2C> model;
-      if (!copy(screen, colour) || !copy(word(colour, 0x168), model)) continue;
+      // The alternate preview object ends before the model field.
+      if (!copy(screen, colour) || colour[0x1F4] || !copy(word(colour, 0x168), model) ||
+          word(model, 0) != kProbe.preview) continue;
       const auto id = word(model, 0x28);
       if (!ids.contains(id)) continue;
       REXLOG_INFO("P5 preview model={}", id);
       last.hits = "preview";
       continue;
     }
-    if (table == 0x82045E7C && pending.level && !pending.accepted && i > 1 &&
-        seen[i-2].table == 0x82027614 && seen[i-2].popup == screen) {
+    if (table == kProbe.grant && pending.level && !pending.accepted && i > 1 &&
+        seen[i-2].table == kProbe.colour && seen[i-2].popup == screen) {
       std::array<uint8_t, 0x164> grant;
       std::array<uint8_t, 12> payload;
       if (!copy(screen, grant) || !copy(word(grant, 0xC0), payload)) continue;
@@ -107,11 +120,11 @@ void ProbeScenes(const uint8_t* base, uint32_t root, uint32_t flow) {
       last.hits = "accepting";
       continue;
     }
-    if (table != 0x82034114 || popup) continue;
+    if (table != kProbe.picker || popup) continue;
     std::array<uint8_t, 0x17C> picker;
     std::array<uint8_t, 0xD0> source;
     if (!copy(screen, picker) || !copy(word(picker, 0x178), source) ||
-        word(source, 0) != 0x82055A54) continue;
+        word(source, 0) != kProbe.source) continue;
     // Match only the observed reward query. Never persist query text.
     const auto len = word(source, 0x8C), capacity = word(source, 0x90);
     if (len < 16 || len > 4096 || len > capacity) continue;
@@ -143,7 +156,7 @@ void ProbeScenes(const uint8_t* base, uint32_t root, uint32_t flow) {
     std::array<uint8_t, 32> result;
     if (!copy(first, entry) || word(entry, 0) != 0 || entry[0x2C] ||
         !copy(word(entry, 8), worker) || !worker[8] ||
-        !copy(word(worker, 12), result) || word(result, 0) != 0x820D273C) continue;
+        !copy(word(worker, 12), result) || word(result, 0) != kProbe.result) continue;
     const auto begin = word(result, 0x18), limit = word(result, 0x1C);
     if (limit <= begin || limit - begin > 8 * cap || (limit - begin) % 8) continue;
     std::vector<uint32_t> cars;

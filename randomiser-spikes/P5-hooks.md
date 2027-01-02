@@ -2,7 +2,7 @@
 
 **The stock 1.0 picker exposes the ordered model list.** The shared car selector can be identified as a reward picker by its active query. Its ready result contains the model IDs before the user scrolls. A separate popup carries the selected model after acceptance. Verify ownership against the next save.
 
-This Windows diagnostic uses private copies of the stock `firstPicker` and `secondPicker` snapshots. Accelerated XP and the F40 substitution are test conditions carried over from P0. No production integration or Rev 1 runtime test is included.
+This Windows diagnostic uses private copies of the stock `firstPicker` and `secondPicker` snapshots. Accelerated XP and the F40 substitution are test conditions carried over from P0. The later [Rev 1 replay](P6-rev1.md) and [post-race check](P5-race.md) extend these results. The diagnostic remains separate from production.
 
 ## Instrumentation
 

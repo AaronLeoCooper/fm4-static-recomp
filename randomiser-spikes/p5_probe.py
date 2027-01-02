@@ -1,6 +1,6 @@
 # Copyright (c) 2027, AaronLeoCooper
 # BSD 3-Clause License: see LICENSE in the repository root.
-"""Install or remove the optional 1.0 reward trace. Does not build or run FM4."""
+"""Install or remove the optional stock reward trace. Does not build or run FM4."""
 import argparse
 from pathlib import Path
 import sqlite3
